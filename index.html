@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="description" content="На плаву — физическая аркада: паром «Чайка» идёт через шторм. Перетаскивай и привязывай грузы, успокаивай пассажиров, держи крен в зелёной зоне. Пять рейсов и три финала.">
+  <meta name="theme-color" content="#0A1217">
+  <!-- Карточка ссылки в мессенджерах и соцсетях. После публикации замените cover.jpg на полный адрес картинки
+       (например, https://имя.github.io/na-plavu/cover.jpg): большинство сервисов понимают только полные адреса. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="На плаву — аркада про паром в шторм">
+  <meta property="og:description" content="Паром «Чайка» идёт через шторм. Двигай и привязывай грузы, успокаивай пассажиров, не дай парому перевернуться. Пять рейсов, три финала, играется в браузере.">
+  <meta property="og:image" content="cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>На плаву — аркада про паром в шторм</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A1217'/%3E%3Crect x='24' y='17' width='16' height='10' rx='2' fill='%23EAF2F4'/%3E%3Cpath d='M10 30h44l-6 13H16z' fill='%23C8402E'/%3E%3Cpath d='M6 48q6-5 13 0t13 0 13 0 13 0' fill='none' stroke='%23F2B45A' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    html, body { margin: 0; height: 100%; background: #0A1217; overflow: hidden; }
+    body { color: #EAF2F4; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; -webkit-user-select: none; user-select: none; }
+    #unity-canvas { position: fixed; left: 0; top: 0; display: block; background: #0A1217; outline: none; }
+    #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 38%, #16303A 0%, #0A1217 70%); transition: opacity .5s ease; z-index: 2; }
+    #loading.done { opacity: 0; pointer-events: none; }
+    .kicker { font-size: 13px; letter-spacing: .5em; color: #F2B45A; font-weight: 600; margin-bottom: 16px; padding-left: .5em; }
+    .name { margin: 0 0 32px; line-height: 0; }
+    .name svg { display: block; width: min(76vw, 560px); height: auto; }
+    .ring { width: 92px; height: 92px; }
+    .ring circle { fill: none; stroke-width: 7; }
+    .ring .track { stroke: rgba(234, 242, 244, .14); }
+    .ring .fill { stroke: #F2B45A; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset .25s ease; }
+    .status { margin-top: 22px; font-size: 15px; color: #9FB4BC; letter-spacing: .08em; min-height: 1.4em; text-align: center; padding: 0 24px; }
+    #problem { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); max-width: 720px; padding: 12px 18px; border-radius: 12px; background: #3A1712; color: #FFD9D0; font-size: 14px; display: none; z-index: 3; }
+    #rotate { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; background: #0A1217; z-index: 4; font-size: 18px; color: #9FB4BC; padding: 32px; }
+    @media (orientation: portrait) and (max-width: 720px) { #rotate { display: flex; } }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+
+  <div id="loading" role="status" aria-live="polite">
+    <div class="kicker">ФИЗИЧЕСКАЯ АРКАДА</div>
+    <!-- название набрано шрифтом Forum (лицензия OFL) и вставлено кривыми: шрифт для одной строки качать не нужно -->
+    <h1 class="name" aria-label="На плаву"><svg xmlns="http://www.w3.org/2000/svg" viewBox="37 164 4742 721" aria-hidden="true"><path fill="currentColor" d="M444 846H449Q456 846 462.0 840.5Q468 835 472.5 826.5Q477 818 479.0 808.5Q481 799 481 791V519H161V791Q161 799 163.0 808.5Q165 818 169.0 826.0Q173 834 178.5 840.0Q184 846 192 846H197V856H57V846H62Q69 846 75.0 840.5Q81 835 85.5 826.5Q90 818 92.0 808.5Q94 799 94 791V258Q94 251 92.0 242.0Q90 233 86.0 225.0Q82 217 76.0 211.5Q70 206 62 206H57V196H197V206H192Q184 206 178.0 211.5Q172 217 168.5 225.0Q165 233 163.0 242.0Q161 251 161 258V484H481V258Q481 251 479.0 242.0Q477 233 473.0 225.0Q469 217 463.0 211.5Q457 206 449 206H444V196H584V206H579Q571 206 565.0 211.5Q559 217 555.5 225.0Q552 233 550.0 242.0Q548 251 548 258V791Q548 799 550.5 808.5Q553 818 557.0 826.0Q561 834 566.5 840.0Q572 846 579 846H584V856H444ZM1109 846H1114Q1138 846 1138 824Q1138 816 1135 807L1045 564H870L783 803Q780 811 780 818Q780 831 787.0 838.5Q794 846 802 846H807V856H696V846H701Q714 846 726.5 830.5Q739 815 747 794L976 184L1200 788Q1207 808 1219.5 827.0Q1232 846 1252 846H1257V856H1109ZM880 530H1034L957 321ZM1697 846H1702Q1710 846 1716.0 840.5Q1722 835 1726.0 826.5Q1730 818 1732.0 808.5Q1734 799 1734 791V258Q1734 251 1731.5 242.0Q1729 233 1725.0 225.0Q1721 217 1715.0 211.5Q1709 206 1702 206H1697V196H2209V206H2201Q2194 206 2189.0 211.5Q2184 217 2180.5 225.5Q2177 234 2175.0 243.0Q2173 252 2173 258V791Q2173 799 2174.5 808.0Q2176 817 2179.5 825.5Q2183 834 2188.5 840.0Q2194 846 2201 846H2209V856H2069V846H2078Q2085 846 2090.5 840.0Q2096 834 2099.5 826.0Q2103 818 2104.5 808.5Q2106 799 2106 791V231H1801V791Q1801 799 1803.0 808.5Q1805 818 1808.5 826.0Q1812 834 1818.0 840.0Q1824 846 1832 846H1837V856H1697ZM2449 786Q2440 812 2421.0 834.0Q2402 856 2365 856H2334V846Q2340 846 2350.0 842.5Q2360 839 2371.0 831.0Q2382 823 2393.0 810.5Q2404 798 2412 779L2601 261Q2606 246 2606 238Q2606 223 2597.5 214.5Q2589 206 2580 206V196H2662L2886 808Q2891 822 2905.0 833.5Q2919 845 2936 846V856H2793V846Q2801 846 2809.5 839.5Q2818 833 2818 822Q2818 819 2816 813L2628 295ZM3452 846H3457Q3481 846 3481 824Q3481 816 3478 807L3388 564H3213L3126 803Q3123 811 3123 818Q3123 831 3130.0 838.5Q3137 846 3145 846H3150V856H3039V846H3044Q3057 846 3069.5 830.5Q3082 815 3090 794L3319 184L3543 788Q3550 808 3562.5 827.0Q3575 846 3595 846H3600V856H3452ZM3223 530H3377L3300 321ZM3720 846H3725Q3732 846 3738.0 840.0Q3744 834 3748.5 826.0Q3753 818 3755.0 808.5Q3757 799 3757 791V259Q3757 252 3755.0 243.0Q3753 234 3748.5 225.5Q3744 217 3737.5 211.5Q3731 206 3723 206H3718V196H3882Q3975 196 4027.5 237.0Q4080 278 4080 346Q4080 375 4070.0 398.0Q4060 421 4044.5 439.0Q4029 457 4011.0 469.5Q3993 482 3977 490Q4019 498 4047.0 517.0Q4075 536 4092.5 560.5Q4110 585 4117.0 613.0Q4124 641 4124 668Q4124 720 4105.0 755.5Q4086 791 4054.5 813.5Q4023 836 3982.5 846.0Q3942 856 3899 856H3720ZM4056 674Q4048 597 4004.0 555.0Q3960 513 3880 513H3824V823H3882Q3963 823 4009.5 786.5Q4056 750 4056 685ZM4015 355Q4012 297 3974.5 263.0Q3937 229 3874 229H3824V481H3876Q3918 481 3944.5 470.0Q3971 459 3987.0 441.5Q4003 424 4009.0 403.0Q4015 382 4015 362ZM4231 196H4370V206H4364Q4353 206 4349.0 212.5Q4345 219 4345 226Q4345 231 4346.0 235.0Q4347 239 4348 241L4519 615L4672 252Q4673 250 4675.0 243.5Q4677 237 4677 231Q4677 217 4667.0 211.5Q4657 206 4652 206V196H4759V206Q4741 206 4731.5 215.5Q4722 225 4717 235L4477 809Q4465 838 4445.0 851.5Q4425 865 4402 865Q4387 865 4375.0 860.5Q4363 856 4354.0 850.0Q4345 844 4340.5 839.0Q4336 834 4336 834L4361 779Q4369 798 4382.0 808.5Q4395 819 4409 819Q4418 819 4427.5 812.5Q4437 806 4444 792L4483 697L4275 238Q4261 208 4231 206Z"/></svg></h1>
+    <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="track" cx="50" cy="50" r="42"></circle>
+      <circle class="fill" id="ring-fill" cx="50" cy="50" r="42" stroke-dasharray="263.9" stroke-dashoffset="263.9"></circle>
+    </svg>
+    <div class="status" id="status">Паром готовится к отходу…</div>
+  </div>
+  <div id="problem"></div>
+  <div id="rotate">Поверни телефон горизонтально или сделай окно шире —<br>паром виден целиком только в широком кадре.</div>
+
+  <script>
+    var canvas = document.getElementById("unity-canvas");
+    var loading = document.getElementById("loading");
+    var statusEl = document.getElementById("status");
+    var ringFill = document.getElementById("ring-fill");
+    var problem = document.getElementById("problem");
+
+    function showProblem(text) {
+      problem.textContent = text;
+      problem.style.display = "block";
+    }
+
+    // Сообщения загрузчика Unity: предупреждения и ошибки.
+    function unityShowBanner(msg, type) {
+      if (type === "error") {
+        statusEl.textContent = "Не получилось запустить игру";
+        showProblem(msg);
+      } else if (window.console) {
+        console.warn(msg);
+      }
+    }
+
+    function setProgress(p) {
+      ringFill.setAttribute("stroke-dashoffset", (263.9 * (1 - Math.max(0, Math.min(1, p)))).toFixed(1));
+      statusEl.textContent = p < 1 ? "Паром готовится к отходу… " + Math.round(p * 100) + "%" : "Отдать швартовы!";
+    }
+
+    var buildUrl = "Build";
+    var config = {
+      arguments: [],
+      dataUrl: buildUrl + "/WebGL.data.unityweb",
+      frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb",
+      codeUrl: buildUrl + "/WebGL.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "NaPlavu",
+      productName: "NaPlavu",
+      productVersion: "1.0",
+      showBanner: unityShowBanner,
+      // размер холста задаём сами (см. ниже) и просим движок его не трогать
+      matchWebGLToCanvasSize: false
+    };
+
+    // Игра рисуется в кадре 16:9. Его разрешение выбирается один раз — под экран устройства — и больше не меняется:
+    // окно можно растягивать как угодно, браузер масштабирует готовую картинку и добавляет поля.
+    // Так интерфейс не перестраивается при каждом изменении размера окна, а в полноэкранном режиме картинка остаётся чёткой.
+    var BASE_W = 1920, BASE_H = 1080;
+    var res = (function () {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);          // плотнее 2x рисовать незачем
+      var sw = Math.max(screen.width, screen.height) * dpr, sh = Math.min(screen.width, screen.height) * dpr;
+      if (!(sw > 0 && sh > 0)) { sw = window.innerWidth * dpr; sh = window.innerHeight * dpr; }
+      var k = Math.max(0.5, Math.min(sw / BASE_W, sh / BASE_H, 4 / 3)); // от 960x540 до 2560x1440
+      return { w: Math.round(BASE_W * k / 2) * 2, h: Math.round(BASE_H * k / 2) * 2 };
+    })();
+    canvas.width = res.w;
+    canvas.height = res.h;
+    function fitCanvas() {
+      var k = Math.min(window.innerWidth / res.w, window.innerHeight / res.h);
+      var w = Math.max(1, Math.floor(res.w * k)), h = Math.max(1, Math.floor(res.h * k));
+      canvas.style.width = w + "px";
+      canvas.style.height = h + "px";
+      canvas.style.left = Math.floor((window.innerWidth - w) / 2) + "px";
+      canvas.style.top = Math.floor((window.innerHeight - h) / 2) + "px";
+    }
+    fitCanvas();
+    window.addEventListener("resize", fitCanvas);
+
+    // Автотесты: window.plavu.send("команда") → последний отчёт игры (window.__plavuReports).
+    window.plavu = {
+      send: function (line) {
+        if (!window.unityInstance) return null;
+        window.unityInstance.SendMessage("Game", "Exec", line);
+        var r = window.__plavuReports;
+        return r && r.length ? r[r.length - 1] : null;
+      }
+    };
+
+    var script = document.createElement("script");
+    script.src = buildUrl + "/WebGL.loader.js";
+    script.onload = function () {
+      createUnityInstance(canvas, config, setProgress).then(function (instance) {
+        window.unityInstance = instance;
+        setProgress(1);
+        setTimeout(function () { loading.classList.add("done"); canvas.focus(); }, 350);
+      }).catch(function (message) {
+        statusEl.textContent = "Не получилось запустить игру";
+        showProblem(String(message));
+      });
+    };
+    script.onerror = function () {
+      statusEl.textContent = "Не получилось загрузить игру";
+      showProblem("Файлы игры не загрузились. Проверь соединение и обнови страницу.");
+    };
+    document.body.appendChild(script);
+
+    canvas.addEventListener("pointerdown", function () { canvas.focus(); });
+
+    // В скрытой вкладке рейс и звук на паузе; вернулись — всё продолжается с того же места.
+    document.addEventListener("visibilitychange", function () {
+      if (window.unityInstance) window.unityInstance.SendMessage("Game", "TabHidden", document.hidden ? "1" : "0");
+    });
+  </script>
+</body>
+</html>
